@@ -4,6 +4,7 @@ import Foundation
 final class AudioEngine {
     private let engine = AVAudioEngine()
     private let musicPlayer = AVAudioPlayerNode()
+    private let chimePlayer = AVAudioPlayerNode()
     private var isPrepared = false
     private var isPlaying = false
 
@@ -12,7 +13,9 @@ final class AudioEngine {
         do {
             if !isPrepared {
                 engine.attach(musicPlayer)
+                engine.attach(chimePlayer)
                 engine.connect(musicPlayer, to: engine.mainMixerNode, format: makeFormat())
+                engine.connect(chimePlayer, to: engine.mainMixerNode, format: makeFormat())
                 isPrepared = true
             }
             if !engine.isRunning {
@@ -28,6 +31,7 @@ final class AudioEngine {
 
     func stopMusic() {
         musicPlayer.stop()
+        chimePlayer.stop()
         isPlaying = false
         engine.pause()
     }
@@ -53,14 +57,9 @@ final class AudioEngine {
             channels[0][frame] = value
             channels[1][frame] = value
         }
-        let player = AVAudioPlayerNode()
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
-        player.scheduleBuffer(buffer) { [weak self, weak player] in
-            guard let self, let player else { return }
-            self.engine.detach(player)
-        }
-        player.play()
+        chimePlayer.stop()
+        chimePlayer.scheduleBuffer(buffer)
+        chimePlayer.play()
     }
 
     private func makeMusicBuffer() -> AVAudioPCMBuffer {
