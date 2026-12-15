@@ -8,8 +8,8 @@ final class AudioEngine {
     private var isPrepared = false
     private var isPlaying = false
 
-    func startMusic() {
-        guard !isPlaying else { return }
+    func startMusic() -> Bool {
+        guard !isPlaying else { return true }
         do {
             if !isPrepared {
                 engine.attach(musicPlayer)
@@ -24,8 +24,10 @@ final class AudioEngine {
             musicPlayer.scheduleBuffer(makeMusicBuffer(), at: nil, options: .loops)
             musicPlayer.play()
             isPlaying = true
+            return true
         } catch {
             NSLog("Could not start Alpine Plow audio: %@", error.localizedDescription)
+            return false
         }
     }
 

@@ -35,7 +35,7 @@ final class GameViewModel: ObservableObject {
 
     func start() {
         gameScene.beginGame()
-        audio.startMusic()
+        audioIsPlaying = audio.startMusic()
     }
 
     func purchaseBlade() {
@@ -53,10 +53,10 @@ final class GameViewModel: ObservableObject {
     func toggleMusic() {
         if audioIsPlaying {
             audio.stopMusic()
+            audioIsPlaying = false
         } else {
-            audio.startMusic()
+            audioIsPlaying = audio.startMusic()
         }
-        audioIsPlaying.toggle()
     }
 
     @Published private(set) var audioIsPlaying = false

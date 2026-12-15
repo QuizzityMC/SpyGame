@@ -8,6 +8,7 @@ let package = Package(
         .executable(name: "AlpinePlow", targets: ["AlpinePlow"])
     ],
     targets: [
-        .executableTarget(name: "AlpinePlow")
+        .executableTarget(name: "AlpinePlow"),
+        .testTarget(name: "AlpinePlowTests", dependencies: ["AlpinePlow"])
     ]
 )

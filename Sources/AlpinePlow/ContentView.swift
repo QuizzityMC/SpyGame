@@ -123,7 +123,7 @@ struct ContentView: View {
             Spacer()
 
             HStack(spacing: 14) {
-                controlPill("WASD", label: "DRIVE")
+                controlPill("WASD / ARROWS", label: "DRIVE")
                 controlPill("SPACE", label: "PAUSE")
             }
             .padding(15)
@@ -233,10 +233,14 @@ private struct GameSceneView: NSViewRepresentable {
         view.scene = scene
         view.delegate = scene
         view.antialiasingMode = .multisampling4X
+        view.preferredFramesPerSecond = 60
         view.rendersContinuously = true
         view.backgroundColor = NSColor(red: 0.74, green: 0.84, blue: 0.88, alpha: 1)
-        DispatchQueue.main.async {
-            view.window?.makeFirstResponder(view)
+        scene.onRequestInputFocus = { [weak view] in
+            DispatchQueue.main.async {
+                guard let view, let window = view.window else { return }
+                window.makeFirstResponder(view)
+            }
         }
         return view
     }
@@ -249,11 +253,59 @@ private struct GameSceneView: NSViewRepresentable {
 }
 
 private final class FocusableSceneView: SCNView {
+    private var keyboardMonitor: Any?
+    private var windowObserver: NSObjectProtocol?
+
     override var acceptsFirstResponder: Bool { true }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let keyboardMonitor {
+            NSEvent.removeMonitor(keyboardMonitor)
+            self.keyboardMonitor = nil
+        }
+        if let windowObserver {
+            NotificationCenter.default.removeObserver(windowObserver)
+            self.windowObserver = nil
+        }
+        guard let window else { return }
+
+        window.makeFirstResponder(self)
+        keyboardMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+            guard let self, event.window === self.window else { return event }
+            if event.type == .keyDown && event.keyCode == 49 {
+                NotificationCenter.default.post(name: .pauseRequested, object: nil)
+                return nil
+            }
+            guard Self.movementKeys.contains(event.keyCode) else { return event }
+            self.sceneAsGame?.setKey(event.keyCode, pressed: event.type == .keyDown)
+            return nil
+        }
+        windowObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification,
+            object: window,
+            queue: .main
+        ) { [weak self] _ in
+            self?.sceneAsGame?.clearKeys()
+        }
+    }
+
+    deinit {
+        if let keyboardMonitor {
+            NSEvent.removeMonitor(keyboardMonitor)
+        }
+        if let windowObserver {
+            NotificationCenter.default.removeObserver(windowObserver)
+        }
+    }
 
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 49 {
             NotificationCenter.default.post(name: .pauseRequested, object: nil)
+            return
+        }
+        guard Self.movementKeys.contains(event.keyCode) else {
+            super.keyDown(with: event)
             return
         }
         sceneAsGame?.setKey(event.keyCode, pressed: true)
@@ -264,6 +316,7 @@ private final class FocusableSceneView: SCNView {
     }
 
     private var sceneAsGame: GameScene? { scene as? GameScene }
+    private static let movementKeys: Set<UInt16> = [0, 1, 2, 13, 123, 124, 125, 126]
 }
 
 extension Notification.Name {
