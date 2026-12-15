@@ -253,50 +253,13 @@ private struct GameSceneView: NSViewRepresentable {
 }
 
 private final class FocusableSceneView: SCNView {
-    private var keyboardMonitor: Any?
-    private var windowObserver: NSObjectProtocol?
-
     override var acceptsFirstResponder: Bool { true }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let keyboardMonitor {
-            NSEvent.removeMonitor(keyboardMonitor)
-            self.keyboardMonitor = nil
-        }
-        if let windowObserver {
-            NotificationCenter.default.removeObserver(windowObserver)
-            self.windowObserver = nil
-        }
         guard let window else { return }
 
         window.makeFirstResponder(self)
-        keyboardMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
-            guard let self, event.window === self.window else { return event }
-            if event.type == .keyDown && event.keyCode == 49 {
-                NotificationCenter.default.post(name: .pauseRequested, object: nil)
-                return nil
-            }
-            guard Self.movementKeys.contains(event.keyCode) else { return event }
-            self.sceneAsGame?.setKey(event.keyCode, pressed: event.type == .keyDown)
-            return nil
-        }
-        windowObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didResignKeyNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            self?.sceneAsGame?.clearKeys()
-        }
-    }
-
-    deinit {
-        if let keyboardMonitor {
-            NSEvent.removeMonitor(keyboardMonitor)
-        }
-        if let windowObserver {
-            NotificationCenter.default.removeObserver(windowObserver)
-        }
     }
 
     override func keyDown(with event: NSEvent) {

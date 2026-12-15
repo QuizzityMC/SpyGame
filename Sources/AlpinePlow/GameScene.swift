@@ -231,6 +231,25 @@ final class GameScene: SCNScene, SCNSceneRendererDelegate {
         roadNode.position = SCNVector3(0, -0.02, -10)
         rootNode.addChildNode(roadNode)
 
+        let edgeLine = SCNBox(width: 0.16, height: 0.045, length: 216, chamferRadius: 0.06)
+        edgeLine.firstMaterial = material(NSColor(red: 0.91, green: 0.92, blue: 0.84, alpha: 1), roughness: 0.7, emission: true)
+        for side: CGFloat in [-1, 1] {
+            let line = SCNNode(geometry: edgeLine)
+            line.position = SCNVector3(side * 5.18, 0.14, -10)
+            rootNode.addChildNode(line)
+        }
+
+        for z in stride(from: -112.0, through: 90.0, by: 8.0) {
+            let dash = SCNBox(width: 0.17, height: 0.04, length: 3.4, chamferRadius: 0.05)
+            dash.firstMaterial = material(NSColor(red: 0.96, green: 0.89, blue: 0.67, alpha: 1), roughness: 0.58, emission: true)
+            let marker = SCNNode(geometry: dash)
+            marker.position = SCNVector3(0, 0.145, CGFloat(z))
+            rootNode.addChildNode(marker)
+        }
+
+        addIcyPatches()
+        addRumbleStrips()
+
         for side in [-1.0, 1.0] {
             let shoulder = SCNBox(width: 1.45, height: 0.2, length: 220, chamferRadius: 0.12)
             shoulder.firstMaterial = material(NSColor(red: 0.90, green: 0.95, blue: 0.95, alpha: 1), roughness: 1)
@@ -238,19 +257,60 @@ final class GameScene: SCNScene, SCNSceneRendererDelegate {
             edge.position = SCNVector3(CGFloat(side * 6.35), 0.03, -10)
             rootNode.addChildNode(edge)
 
-            for z in stride(from: -112.0, through: 90.0, by: 8.0) {
-                let dash = SCNBox(width: 0.13, height: 0.035, length: 3.4, chamferRadius: 0.04)
-                dash.firstMaterial = material(NSColor(red: 0.93, green: 0.82, blue: 0.56, alpha: 1), roughness: 0.7, emission: true)
-                let marker = SCNNode(geometry: dash)
-                marker.position = SCNVector3(CGFloat(side * 2.72), 0.14, CGFloat(z))
-                rootNode.addChildNode(marker)
-            }
-
             addGuardrail(side: Float(side))
             addSnowbanks(side: Float(side))
+            addRoadReflectors(side: CGFloat(side))
         }
 
         addSnowMounds()
+    }
+
+    private func addIcyPatches() {
+        let glaze = material(NSColor(red: 0.62, green: 0.77, blue: 0.81, alpha: 1), roughness: 0.24, metalness: 0.16)
+        glaze.transparency = 0.44
+        for _ in 0..<24 {
+            let width = CGFloat.random(in: 1.0...2.7)
+            let length = CGFloat.random(in: 2.0...5.0)
+            let patch = SCNBox(width: width, height: 0.016, length: length, chamferRadius: min(width, length) * 0.32)
+            patch.firstMaterial = glaze
+            let node = SCNNode(geometry: patch)
+            node.position = SCNVector3(
+                CGFloat.random(in: -4.7...4.7),
+                0.13,
+                CGFloat.random(in: -108...88)
+            )
+            node.eulerAngles.y = CGFloat.random(in: -0.15...0.15)
+            rootNode.addChildNode(node)
+        }
+    }
+
+    private func addRumbleStrips() {
+        let stripMaterial = material(NSColor(red: 0.40, green: 0.47, blue: 0.49, alpha: 1), roughness: 0.86)
+        for section in [-82.0, -28.0, 28.0, 78.0] {
+            for index in 0..<4 {
+                let stripe = SCNBox(width: 10.2, height: 0.035, length: 0.12, chamferRadius: 0.025)
+                stripe.firstMaterial = stripMaterial
+                let bar = SCNNode(geometry: stripe)
+                bar.position = SCNVector3(0, 0.14, section + Double(index) * 0.42)
+                rootNode.addChildNode(bar)
+            }
+        }
+    }
+
+    private func addRoadReflectors(side: CGFloat) {
+        let reflector = SCNSphere(radius: 0.11)
+        reflector.segmentCount = 10
+        reflector.firstMaterial = material(
+            NSColor(red: side < 0 ? 0.92 : 1, green: 0.73, blue: 0.49, alpha: 1),
+            roughness: 0.2,
+            emission: true
+        )
+        for z in stride(from: -108.0, through: 86.0, by: 12.0) {
+            let stud = SCNNode(geometry: reflector)
+            stud.scale = SCNVector3(1.0, 0.35, 1.0)
+            stud.position = SCNVector3(side * 4.86, 0.17, CGFloat(z))
+            rootNode.addChildNode(stud)
+        }
     }
 
     private func addRoadsideScenery() {
